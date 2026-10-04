@@ -1,0 +1,160 @@
+<Window
+    x:Class="NetLimiterClone.WinUI.MainWindow"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:vm="using:NetLimiterClone.WinUI.VMs">
+
+    <Grid RequestedTheme="Dark" Background="#0F1115">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+        </Grid.RowDefinitions>
+
+        <!-- Header stats -->
+        <Border Grid.Row="0" Background="#171A21" Padding="16,10" BorderBrush="#262B36" BorderThickness="0,0,0,1">
+            <Grid>
+                <StackPanel Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                    <TextBlock Text="NetLimiter" FontSize="18" FontWeight="Bold" VerticalAlignment="Center"/>
+                    <TextBlock Text="Clone" FontSize="18" FontWeight="Bold" Foreground="#4DA3FF" Margin="0,0,24,0" VerticalAlignment="Center"/>
+                    <TextBlock Text="DOWN" Foreground="#7C828E" VerticalAlignment="Center"/>
+                    <TextBlock x:Name="SysDownVal" Text="0 B/s" Foreground="#35D07F" FontSize="16" FontWeight="SemiBold" VerticalAlignment="Center" Margin="0,0,18,0"/>
+                    <TextBlock Text="UP" Foreground="#7C828E" VerticalAlignment="Center"/>
+                    <TextBlock x:Name="SysUpVal" Text="0 B/s" Foreground="#FF9F43" FontSize="16" FontWeight="SemiBold" VerticalAlignment="Center" Margin="0,0,18,0"/>
+                    <TextBlock Text="CONNS" Foreground="#7C828E" VerticalAlignment="Center"/>
+                    <TextBlock x:Name="ConnsVal" Text="0" VerticalAlignment="Center" Margin="0,0,18,0"/>
+                    <TextBlock Text="PROCS" Foreground="#7C828E" VerticalAlignment="Center"/>
+                    <TextBlock x:Name="ProcsVal" Text="0" VerticalAlignment="Center" Margin="0,0,18,0"/>
+                    <TextBlock Text="SYS LIMIT" Foreground="#7C828E" VerticalAlignment="Center"/>
+                    <TextBlock x:Name="SysLimitVal" Text="&#8595;&#8734; &#8593;&#8734;" VerticalAlignment="Center"/>
+                </StackPanel>
+                <StackPanel Orientation="Horizontal" Spacing="10" HorizontalAlignment="Right" VerticalAlignment="Center">
+                    <TextBlock x:Name="AdminBadge" Text="" VerticalAlignment="Center" FontWeight="Bold"/>
+                    <Button x:Name="ElevateBtn" Content="Restart as admin" Click="Elevate_Click" Visibility="Collapsed"/>
+                </StackPanel>
+            </Grid>
+        </Border>
+
+        <!-- Chart -->
+        <Border Grid.Row="1" Background="#12151B" Height="110" BorderBrush="#262B36" BorderThickness="0,0,0,1">
+            <Canvas x:Name="ChartCanvas" SizeChanged="Chart_SizeChanged" Margin="8,4"/>
+        </Border>
+
+        <!-- Toolbar -->
+        <StackPanel Grid.Row="2" Orientation="Horizontal" Spacing="8" Padding="16,8">
+            <TextBox x:Name="FilterBox" PlaceholderText="Filter processes..." Width="220" TextChanged="Filter_TextChanged"/>
+            <ToggleButton x:Name="PauseBtn" Content="Pause" Click="Pause_Click"/>
+            <Button x:Name="EnforceBtn" Content="Enforcement: ON" Click="ToggleEnforcement_Click" ToolTipService.ToolTip="Kernel packet enforcement (WinDivert). Turn OFF before running a VPN - the two conflict at the driver level."/>
+            <Button Content="System limit..." Click="SystemLimit_Click"/>
+            <Button Content="Clear system limits" Click="ClearSysLimits_Click"/>
+            <Button x:Name="RulesToggleBtn" Content="Rules (0)" Click="ToggleRules_Click"/>
+        </StackPanel>
+
+        <!-- Table -->
+        <Grid Grid.Row="3" Padding="16,0,16,4">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="*"/>
+            </Grid.RowDefinitions>
+
+            <Grid Grid.Row="0" Background="#1D212B">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="200"/>
+                    <ColumnDefinition Width="55"/>
+                    <ColumnDefinition Width="110"/>
+                    <ColumnDefinition Width="90"/>
+                    <ColumnDefinition Width="90"/>
+                    <ColumnDefinition Width="100"/>
+                    <ColumnDefinition Width="100"/>
+                    <ColumnDefinition Width="55"/>
+                    <ColumnDefinition Width="150"/>
+                    <ColumnDefinition Width="270"/>
+                </Grid.ColumnDefinitions>
+                <Button Grid.Column="0" x:Name="HName"    Content="Process"   Tag="Name"    Click="Sort_Click" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" Background="Transparent" BorderThickness="0" Padding="6,4"/>
+                <Button Grid.Column="1" x:Name="HPid"     Content="PID"       Tag="Pid"     Click="Sort_Click" HorizontalAlignment="Stretch" HorizontalContentAlignment="Right" Background="Transparent" BorderThickness="0" Padding="6,4"/>
+                <Button Grid.Column="2" x:Name="HUser"    Content="User"      Tag="User"    Click="Sort_Click" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" Background="Transparent" BorderThickness="0" Padding="6,4"/>
+                <Button Grid.Column="3" x:Name="HDown"    Content="Down/s"    Tag="Down"    Click="Sort_Click" HorizontalAlignment="Stretch" HorizontalContentAlignment="Right" Background="Transparent" BorderThickness="0" Padding="6,4"/>
+                <Button Grid.Column="4" x:Name="HUp"      Content="Up/s"      Tag="Up"      Click="Sort_Click" HorizontalAlignment="Stretch" HorizontalContentAlignment="Right" Background="Transparent" BorderThickness="0" Padding="6,4"/>
+                <Button Grid.Column="5" x:Name="HTotUp"   Content="Total Up"  Tag="TotUp"   Click="Sort_Click" HorizontalAlignment="Stretch" HorizontalContentAlignment="Right" Background="Transparent" BorderThickness="0" Padding="6,4"/>
+                <Button Grid.Column="6" x:Name="HTotDown" Content="Total Down" Tag="TotDown" Click="Sort_Click" HorizontalAlignment="Stretch" HorizontalContentAlignment="Right" Background="Transparent" BorderThickness="0" Padding="6,4"/>
+                <Button Grid.Column="7" x:Name="HConns"   Content="Conns"     Tag="Conns"   Click="Sort_Click" HorizontalAlignment="Stretch" HorizontalContentAlignment="Right" Background="Transparent" BorderThickness="0" Padding="6,4"/>
+                <TextBlock Grid.Column="8" Text="Limits" Foreground="#7C828E" Padding="8,8" VerticalAlignment="Center"/>
+                <TextBlock Grid.Column="9" Text="Actions" Foreground="#7C828E" Padding="8,8" VerticalAlignment="Center"/>
+            </Grid>
+
+            <ListView Grid.Row="1" x:Name="ProcList" SelectionMode="Single"
+                      ScrollViewer.HorizontalScrollBarVisibility="Auto"
+                      ScrollViewer.HorizontalScrollMode="Enabled">
+                <ListView.ItemTemplate>
+                    <DataTemplate x:DataType="vm:ProcessRowVM">
+                        <Grid Margin="0,1">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="200"/>
+                                <ColumnDefinition Width="55"/>
+                                <ColumnDefinition Width="110"/>
+                                <ColumnDefinition Width="90"/>
+                                <ColumnDefinition Width="90"/>
+                                <ColumnDefinition Width="100"/>
+                                <ColumnDefinition Width="100"/>
+                                <ColumnDefinition Width="55"/>
+                                <ColumnDefinition Width="150"/>
+                                <ColumnDefinition Width="270"/>
+                            </Grid.ColumnDefinitions>
+                            <TextBlock Grid.Column="0" Text="{x:Bind Name, Mode=OneWay}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" Padding="6,0" VerticalAlignment="Center" ToolTipService.ToolTip="{x:Bind Name, Mode=OneWay}"/>
+                            <TextBlock Grid.Column="1" Text="{x:Bind Pid, Mode=OneWay}" TextAlignment="Right" Padding="6,0" VerticalAlignment="Center"/>
+                            <TextBlock Grid.Column="2" Text="{x:Bind User, Mode=OneWay}" TextTrimming="CharacterEllipsis" Padding="6,0" VerticalAlignment="Center"/>
+                            <TextBlock Grid.Column="3" Text="{x:Bind Down, Mode=OneWay}" Foreground="#35D07F" TextAlignment="Right" Padding="6,0" VerticalAlignment="Center"/>
+                            <TextBlock Grid.Column="4" Text="{x:Bind Up, Mode=OneWay}" Foreground="#FF9F43" TextAlignment="Right" Padding="6,0" VerticalAlignment="Center"/>
+                            <TextBlock Grid.Column="5" Text="{x:Bind TotUp, Mode=OneWay}" TextAlignment="Right" Padding="6,0" VerticalAlignment="Center"/>
+                            <TextBlock Grid.Column="6" Text="{x:Bind TotDown, Mode=OneWay}" TextAlignment="Right" Padding="6,0" VerticalAlignment="Center"/>
+                            <TextBlock Grid.Column="7" Text="{x:Bind Conns, Mode=OneWay}" TextAlignment="Right" Padding="6,0" VerticalAlignment="Center"/>
+                            <TextBlock Grid.Column="8" Text="{x:Bind Limits, Mode=OneWay}" Padding="8,0" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+                            <StackPanel Grid.Column="9" Orientation="Horizontal" Spacing="4" Padding="4,0">
+                                <Button Content="&#8595; lim" Padding="6,2" MinWidth="0" Click="LimitDown_Click"/>
+                                <Button Content="&#8593; lim" Padding="6,2" MinWidth="0" Click="LimitUp_Click"/>
+                                <Button Content="{x:Bind BlockLabel, Mode=OneWay}" Padding="6,2" MinWidth="0" Click="Block_Click"/>
+                                <Button Content="Conns" Padding="6,2" MinWidth="0" Click="Conns_Click"/>
+                            </StackPanel>
+                        </Grid>
+                    </DataTemplate>
+                </ListView.ItemTemplate>
+            </ListView>
+        </Grid>
+
+        <!-- Rules panel -->
+        <StackPanel Grid.Row="4" x:Name="RulesPanel" Visibility="Collapsed" Padding="16,6,16,0">
+            <ListView x:Name="RulesList" SelectionMode="None" MaxHeight="170">
+                <ListView.ItemTemplate>
+                    <DataTemplate x:DataType="vm:RuleVM">
+                        <Grid ColumnSpacing="12">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="280"/>
+                                <ColumnDefinition Width="70"/>
+                                <ColumnDefinition Width="240"/>
+                                <ColumnDefinition Width="80"/>
+                                <ColumnDefinition Width="80"/>
+                                <ColumnDefinition Width="120"/>
+                                <ColumnDefinition Width="40"/>
+                            </Grid.ColumnDefinitions>
+                            <CheckBox Grid.Column="0" Content="{x:Bind Name}" IsChecked="{x:Bind Rule.Enabled, Mode=TwoWay}" Checked="RuleEnabled_Changed" Unchecked="RuleEnabled_Changed" VerticalAlignment="Center"/>
+                            <TextBlock Grid.Column="1" Text="{x:Bind TargetType}" Foreground="#7C828E" VerticalAlignment="Center"/>
+                            <TextBlock Grid.Column="2" Text="{x:Bind Target}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" ToolTipService.ToolTip="{x:Bind Target}"/>
+                            <TextBlock Grid.Column="3" Text="{x:Bind Direction}" Foreground="#7C828E" VerticalAlignment="Center"/>
+                            <TextBlock Grid.Column="4" Text="{x:Bind Action}" VerticalAlignment="Center"/>
+                            <TextBlock Grid.Column="5" Text="{x:Bind Limit}" Foreground="#FF9F43" VerticalAlignment="Center"/>
+                            <Button Grid.Column="6" Content="&#10005;" Padding="4,0" MinWidth="0" Background="Transparent" BorderThickness="0" Click="DeleteRule_Click"/>
+                        </Grid>
+                    </DataTemplate>
+                </ListView.ItemTemplate>
+            </ListView>
+        </StackPanel>
+
+        <!-- Status bar -->
+        <Border Grid.Row="5" Background="#171A21" Padding="16,4" BorderBrush="#262B36" BorderThickness="0,1,0,0">
+            <TextBlock x:Name="StatusText" Text="" Foreground="#7C828E" FontSize="11"/>
+        </Border>
+    </Grid>
+</Window>
